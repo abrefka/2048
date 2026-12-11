@@ -1,31 +1,77 @@
 const TableEl = document.querySelector('#board-table');
+const BoardEl = document.querySelector('#game-board');
 const ScoreEl = document.querySelector('#score');
-const INPUT_DEBOUNCE_MS = 150;
-const SPAWN_DELAY_MS = 250;
+const BestScoreEl = document.querySelector('#best-score');
+const BEST_SCORE_KEY = '2048-best-score';
+const SWIPE_THRESHOLD_PX = 30;
+const DIRECTIONS = {
+    ArrowUp: 'up',
+    ArrowDown: 'down',
+    ArrowLeft: 'left',
+    ArrowRight: 'right'
+};
 let gameObject = {
     score: 0,
     gameboard: [],
     gameOver: false
 }
 let inputLocked = false;
+let queuedDirection = null;
+let bestScore = loadBestScore();
+BestScoreEl.textContent = `${bestScore}`;
 initializeGame();
 spawnNumber();
 
 document.addEventListener('keydown', handleKeyPress);
+let swipeStart = null;
+
+BoardEl.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'touch' || swipeStart) {
+        return;
+    }
+
+    swipeStart = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+    BoardEl.setPointerCapture(event.pointerId);
+});
+
+BoardEl.addEventListener('pointerup', event => {
+    if (!swipeStart || event.pointerId !== swipeStart.pointerId) {
+        return;
+    }
+
+    let deltaX = event.clientX - swipeStart.x;
+    let deltaY = event.clientY - swipeStart.y;
+    swipeStart = null;
+
+    if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < SWIPE_THRESHOLD_PX) {
+        return;
+    }
+
+    let direction = Math.abs(deltaX) > Math.abs(deltaY)
+        ? (deltaX > 0 ? 'right' : 'left')
+        : (deltaY > 0 ? 'down' : 'up');
+    handleDirection(direction);
+});
+
+BoardEl.addEventListener('pointercancel', () => {
+    swipeStart = null;
+});
 
 function handleKeyPress(event) {
-    let directions = {
-        ArrowUp: 'up',
-        ArrowDown: 'down',
-        ArrowLeft: 'left',
-        ArrowRight: 'right'
-    };
-    let direction = directions[event.key];
+    let direction = DIRECTIONS[event.key];
     if (!direction) {
         return;
     }
     event.preventDefault();
-    if (gameObject.gameOver || inputLocked) {
+    handleDirection(direction);
+}
+
+function handleDirection(direction) {
+    if (gameObject.gameOver) {
+        return;
+    }
+    if (inputLocked) {
+        queuedDirection = direction;
         return;
     }
     inputLocked = true;
@@ -37,22 +83,52 @@ function handleKeyPress(event) {
     // Update the gameObject.gameboard accordingly
     let newBoard = JSON.stringify(gameObject.gameboard);
     moved = previousBoard !== newBoard;
-    console.log('New Board:', newBoard);
-    console.log('Moved:', moved);
+    // console.log('New Board:', newBoard);
+    // console.log('Moved:', moved);
     if (moved) {
         //change the board visually
-        updateBoardVisual(previousElements, direction, merges);
+        let animationsFinished = updateBoardVisual(previousElements, direction, merges);
         // Update the score display
         ScoreEl.textContent = `${gameObject.score}`;
-        setTimeout(() => {
+        if (gameObject.score > bestScore) {
+            bestScore = gameObject.score;
+            BestScoreEl.textContent = `${bestScore}`;
+            saveBestScore();
+        }
+        animationsFinished.then(() => {
             spawnNumber();
-            inputLocked = false;
-        }, SPAWN_DELAY_MS);
+            unlockInput();
+        });
     }
     else {
-        setTimeout(() => {
-            inputLocked = false;
-        }, INPUT_DEBOUNCE_MS);
+        unlockInput();
+    }
+}
+
+function unlockInput() {
+    inputLocked = false;
+    let direction = queuedDirection;
+    queuedDirection = null;
+    if (direction && !gameObject.gameOver) {
+        handleDirection(direction);
+    }
+}
+
+function loadBestScore() {
+    try {
+        let score = Number(localStorage.getItem(BEST_SCORE_KEY));
+        return Number.isSafeInteger(score) && score >= 0 ? score : 0;
+    } catch (error) {
+        console.error('Unable to load best score from local storage.', error);
+        return 0;
+    }
+}
+
+function saveBestScore() {
+    try {
+        localStorage.setItem(BEST_SCORE_KEY, `${bestScore}`);
+    } catch (error) {
+        console.error('Unable to save best score to local storage.', error);
     }
 }
 //***Doesn't end game because of spawn logic ***/
@@ -65,7 +141,7 @@ function moveNumbers(direction) {
         for (let col = 0; col < 4; col++) {
             let columnValues = [];
             for (let row = 0; row < 4; row++) {
-                console.log(`Checking cell at row ${row}, col ${col}:`, gameObject.gameboard[row][col]);
+                // console.log(`Checking cell at row ${row}, col ${col}:`, gameObject.gameboard[row][col]);
                 if (gameObject.gameboard[row][col] !== 0) {
                     columnValues.push(gameObject.gameboard[row][col]);
                 }
@@ -73,7 +149,7 @@ function moveNumbers(direction) {
                     columnValues.push(0);
                 }
             }
-            console.log('Column values before merging:', columnValues);
+            // console.log('Column values before merging:', columnValues);
             //After collecting the column values
             for (let row = 0; row < columnValues.length - 1; row++) {
                 // Merge the numbers
@@ -84,7 +160,7 @@ function moveNumbers(direction) {
                         nextNotZeroIndex++;
                     }
                     if (columnValues[row] === columnValues[nextNotZeroIndex]) {
-                        console.log(`Merging numbers ${columnValues[row]} at row ${row}, col ${col}`);
+                        // console.log(`Merging numbers ${columnValues[row]} at row ${row}, col ${col}`);
                         columnValues[row] *= 2;
                         columnValues[nextNotZeroIndex] = 0; // Set the merged number to 0
                         recordMerge(merges, columnValues, direction, row, nextNotZeroIndex, col);
@@ -116,16 +192,16 @@ function moveNumbers(direction) {
         for (let col = 0; col < 4; col++) {
             let columnValues = [];
             for (let row = 0; row < 4; row++) {
-                console.log(`Checking cell at row ${row}, col ${col}:`, gameObject.gameboard[row][col]);
+                // console.log(`Checking cell at row ${row}, col ${col}:`, gameObject.gameboard[row][col]);
                 if (gameObject.gameboard[row][col] !== 0) {
                     columnValues.push(gameObject.gameboard[row][col]);
-                    console.log('Column values:', columnValues);
+                    // console.log('Column values:', columnValues);
                 }
                 else {
                     columnValues.push(0);
                 }
             }
-            console.log('Column values before merging:', columnValues);
+            // console.log('Column values before merging:', columnValues);
             //After collecting the column values
             for (let row = 3; row >= 0; row--) {
                 // Merge the numbers
@@ -136,7 +212,7 @@ function moveNumbers(direction) {
                         nextNotZeroIndex--;
                     }
                     if (columnValues[row] === columnValues[nextNotZeroIndex]) {
-                        console.log(`Merging numbers ${columnValues[row]} at row ${row}, col ${col}`);
+                        // console.log(`Merging numbers ${columnValues[row]} at row ${row}, col ${col}`);
                         columnValues[row] *= 2;
                         columnValues[nextNotZeroIndex] = 0; // Set the merged number to 0
                         recordMerge(merges, columnValues, direction, row, nextNotZeroIndex, col);
@@ -177,7 +253,7 @@ function moveNumbers(direction) {
                     rowValues.push(0);
                 }
             }
-            console.log('Row values before merging:', rowValues);
+            // console.log('Row values before merging:', rowValues);
             // After collecting the row values
             for (let col = 0; col < rowValues.length - 1; col++) {
                 // Merge the numbers
@@ -226,7 +302,7 @@ function moveNumbers(direction) {
                     rowValues.push(0);
                 }
             }
-            console.log('Row values before merging:', rowValues);
+            // console.log('Row values before merging:', rowValues);
             // After collecting the row values
             for (let col = 3; col > 0; col--) {
                 // Merge the numbers
@@ -290,7 +366,7 @@ function recordMerge(merges, values, direction, primaryPosition, sourcePosition,
 
 // spawn a new number (2 or 4) in a random empty cell
 function spawnNumber() {
-    console.log('Spawning a new number...');
+    // console.log('Spawning a new number...');
     let number = document.createElement('div');
     number.classList.add('number');
     let value = Math.random() < 0.9 ? 2 : 4;
@@ -302,7 +378,7 @@ function spawnNumber() {
         //adds number
         let randomCell = emptyCells[Math.floor(Math.random() * emptyCells.length)];
         gameObject.gameboard[randomCell.parentElement.rowIndex][randomCell.cellIndex] = value;
-        console.log('Gameboard after spawning:', gameObject.gameboard);
+        // console.log('Gameboard after spawning:', gameObject.gameboard);
         randomCell.appendChild(number);
     }
     else {
@@ -313,13 +389,14 @@ function spawnNumber() {
 }
 
 function updateBoardVisual(previousElements, direction, merges) {
+    let animations = [];
     let usedPreviousCells = new Set();
     let mergesByTarget = new Map(merges.map(merge => {
         usedPreviousCells.add(merge.primaryIndex);
         usedPreviousCells.add(merge.sourceIndex);
         return [merge.targetIndex, merge];
     }));
-    console.log('Updating board visual...');
+    // console.log('Updating board visual...');
     for (let row = 0; row < 4; row++) {
         for (let col = 0; col < 4; col++) {
             let cell = TableEl.rows[row].cells[col];
@@ -348,6 +425,7 @@ function updateBoardVisual(previousElements, direction, merges) {
 
                 cell.appendChild(number);
                 if (sourceCellIndex !== null && sourceCellIndex !== cellIndex) {
+                    animations.push(waitForTransition(number, 'transform'));
                     number.getBoundingClientRect();
                     requestAnimationFrame(() => {
                         number.style.transform = '';
@@ -355,17 +433,34 @@ function updateBoardVisual(previousElements, direction, merges) {
                 }
 
                 if (merge) {
-                    animateMergeSource(merge.sourceIndex, cell, previousElements[merge.sourceIndex]);
+                    animations.push(animateMergeSource(merge.sourceIndex, cell, previousElements[merge.sourceIndex]));
                 }
             }
         }
     }
+    return Promise.all(animations);
+}
+
+function waitForTransition(element, propertyName) {
+    return new Promise(resolve => {
+        function finish(event) {
+            if (event.target !== element || event.propertyName !== propertyName) {
+                return;
+            }
+            element.removeEventListener('transitionend', finish);
+            element.removeEventListener('transitioncancel', finish);
+            resolve();
+        }
+
+        element.addEventListener('transitionend', finish);
+        element.addEventListener('transitioncancel', finish);
+    });
 }
 
 function animateMergeSource(sourceCellIndex, targetCell, value) {
     let sourceCell = TableEl.rows[Math.floor(sourceCellIndex / 4)].cells[sourceCellIndex % 4];
     if (!value) {
-        return;
+        return Promise.resolve();
     }
 
     let sourceRect = sourceCell.getBoundingClientRect();
@@ -379,16 +474,13 @@ function animateMergeSource(sourceCellIndex, targetCell, value) {
     ghost.style.width = `${sourceRect.width}px`;
     ghost.style.height = `${sourceRect.height}px`;
     document.body.appendChild(ghost);
+    let animationFinished = waitForTransition(ghost, 'opacity').then(() => ghost.remove());
     ghost.getBoundingClientRect();
     requestAnimationFrame(() => {
         ghost.style.transform = `translate(${targetRect.left - sourceRect.left}px, ${targetRect.top - sourceRect.top}px)`;
         ghost.style.opacity = '0';
     });
-    ghost.addEventListener('transitionend', event => {
-        if (event.propertyName === 'opacity') {
-            ghost.remove();
-        }
-    });
+    return animationFinished;
 }
 
 function findPreviousCell(value, row, col, direction, previousElements, usedPreviousCells) {

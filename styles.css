@@ -1,104 +1,162 @@
 body {
+    min-height: 100vh;
+    min-height: 100dvh;
     font-family: Arial, sans-serif;
     background-color: #f4f4f4;
     margin: 0;
-    padding: 0;
+    padding: 1rem;
+    box-sizing: border-box;
     display: flex;
     justify-content: center;
 }
 
 #game-container {
-    background-color: #fff;
+    min-height: calc(100vh - 2rem);
+    min-height: calc(100dvh - 2rem);
+    width: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 20px;
-    margin-top: 50px;
+    justify-content: center;
+    gap: 1rem;
+}
+
+#game-title {
+    font-size: clamp(4rem, 8vw, 3rem);
+    margin: 0;
+}
+
+#score-container {
+    font-size: clamp(1.25rem, 5vw, 1.75rem);
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2rem;
+}
+
+#game-board {
+    width: min(90vw, 28rem);
+    touch-action: none;
+    user-select: none;
 }
 
 table {
+    width: 100%;
     border-collapse: collapse;
-    margin-top: 20px;
+    table-layout: fixed;
 }
 
 tr {
-    margin: 0px;
+    margin: 0;
 }
 
 td {
-    width: 3rem;
-    height: 3rem;
-    margin: 0px;
+    width: 25%;
+    height: clamp(3.5rem, 22.5vw, 7rem);
+    padding: 0;
     border: 1px solid #ddd;
+    box-sizing: border-box;
 }
 
 .number {
-    transition: transform 0.2s ease-in-out;
+    transition: transform 0.12s ease-in-out;
     width: 100%;
     height: 100%;
-    font-size: 1.5rem;
+    font-size: clamp(1.5rem, 7vw, 2.5rem);
     text-align: center;
     background-color: #e0e0e0;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
 }
 
 .merge-ghost {
     position: fixed;
     z-index: 1;
     pointer-events: none;
-    transition: transform 0.2s ease-in-out, opacity 0.2s ease-in-out;
+    transition: transform 0.12s ease-in-out, opacity 0.12s ease-in-out;
 }
 
 .number-2 {
     background-color: #eee4da;
-    color: #776e65;
+    background-image: url("images/mickeyNumber%20(1).png");
 }
 
 .number-4 {
     background-color: #ede0c8;
-    color: #776e65;
+    background-image: url("images/minnieNumber%20(1).png");
 }
 
 .number-8 {
     background-color: #f2b179;
-    color: #f9f6f2;
+    background-image: url("images/plutoNumber.png");
 }
 
 .number-16 {
     background-color: #f59563;
-    color: #f9f6f2;
+    background-image: url("images/GoofyNumber%20(1).png");
 }
 
 .number-32 {
     background-color: #f67c5f;
-    color: #f9f6f2;
+    background-image: url("images/donaldNumber.png");
 }
 
 .number-64 {
     background-color: #f65e3b;
-    color: #f9f6f2;
+    background-image: url("images/daisyNumber.png");
 }
 
 .number-128 {
     background-color: #edcf72;
-    color: #f9f6f2;
+    background-image: url("images/mAndFNumber.png");
 }
 
 .number-256 {
     background-color: #edcc61;
-    color: #f9f6f2;
+    background-image: url("images/princessNumber.png");
 }
 
 .number-512 {
     background-color: #edc850;
-    color: #f9f6f2;
+    background-image: url("images/simbaNumber.png");
 }
 
 .number-1024 {
     background-color: #edc53f;
-    color: #f9f6f2;
+    background-image: url("images/heroNumber.png");
 }
 
 .number-2048 {
     background-color: #edc22e;
-    color: #f9f6f2;
+    background-image: url("images/tinkerbellNumber.png");
+}
+
+.number-4096 {
+    background-color: #3c3a32;
+    background-image: url("images/evilNumber.png");
+}
+
+.number-8192 {
+    background-color: #3c3a32;
+    background-image: url("images/otherEvilNumber.png");
+}
+
+.number-2,
+.number-4,
+.number-8,
+.number-16,
+.number-32,
+.number-64,
+.number-128,
+.number-256,
+.number-512,
+.number-1024,
+.number-2048 {
+    color: transparent;
 }
