@@ -1,0 +1,104 @@
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f4f4;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+}
+
+#game-container {
+    background-color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    margin-top: 50px;
+}
+
+table {
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+tr {
+    margin: 0px;
+}
+
+td {
+    width: 3rem;
+    height: 3rem;
+    margin: 0px;
+    border: 1px solid #ddd;
+}
+
+.number {
+    transition: transform 0.2s ease-in-out;
+    width: 100%;
+    height: 100%;
+    font-size: 1.5rem;
+    text-align: center;
+    background-color: #e0e0e0;
+}
+
+.merge-ghost {
+    position: fixed;
+    z-index: 1;
+    pointer-events: none;
+    transition: transform 0.2s ease-in-out, opacity 0.2s ease-in-out;
+}
+
+.number-2 {
+    background-color: #eee4da;
+    color: #776e65;
+}
+
+.number-4 {
+    background-color: #ede0c8;
+    color: #776e65;
+}
+
+.number-8 {
+    background-color: #f2b179;
+    color: #f9f6f2;
+}
+
+.number-16 {
+    background-color: #f59563;
+    color: #f9f6f2;
+}
+
+.number-32 {
+    background-color: #f67c5f;
+    color: #f9f6f2;
+}
+
+.number-64 {
+    background-color: #f65e3b;
+    color: #f9f6f2;
+}
+
+.number-128 {
+    background-color: #edcf72;
+    color: #f9f6f2;
+}
+
+.number-256 {
+    background-color: #edcc61;
+    color: #f9f6f2;
+}
+
+.number-512 {
+    background-color: #edc850;
+    color: #f9f6f2;
+}
+
+.number-1024 {
+    background-color: #edc53f;
+    color: #f9f6f2;
+}
+
+.number-2048 {
+    background-color: #edc22e;
+    color: #f9f6f2;
+}
