@@ -18,6 +18,9 @@
             <span>Score: <span id="score">0</span></span>
             <span>Best: <span id="best-score">0</span></span>
         </h2>
+        <button id="restart-button" type="button" aria-label="Restart game" title="Restart game">
+            <img src="images/restart.png" alt="">
+        </button>
         <div id="game-board">
             <table id="board-table">
                 <tr>
@@ -47,6 +50,14 @@
             </table>
         </div>
     </div>
+    <dialog id="restart-dialog" aria-labelledby="restart-dialog-title" aria-describedby="restart-dialog-description">
+        <h2 id="restart-dialog-title">Restart game?</h2>
+        <p id="restart-dialog-description">Your current game and score will be lost.</p>
+        <div class="restart-dialog-actions">
+            <button id="cancel-restart" type="button" autofocus>Keep playing</button>
+            <button id="confirm-restart" type="button">Restart</button>
+        </div>
+    </dialog>
     <script src="script.js"></script>
 </body>
 

@@ -2,7 +2,10 @@ const TableEl = document.querySelector('#board-table');
 const BoardEl = document.querySelector('#game-board');
 const ScoreEl = document.querySelector('#score');
 const BestScoreEl = document.querySelector('#best-score');
+const RestartButtonEl = document.querySelector('#restart-button');
+const RestartDialogEl = document.querySelector('#restart-dialog');
 const BEST_SCORE_KEY = '2048-best-score';
+const GAME_STATE_KEY = '2048-game-state';
 const SWIPE_THRESHOLD_PX = 30;
 const DIRECTIONS = {
     ArrowUp: 'up',
@@ -17,12 +20,30 @@ let gameObject = {
 }
 let inputLocked = false;
 let queuedDirection = null;
+let gameGeneration = 0;
 let bestScore = loadBestScore();
 BestScoreEl.textContent = `${bestScore}`;
-initializeGame();
-spawnNumber();
+let savedGame = loadGame();
+if (savedGame) {
+    gameObject = savedGame;
+    renderSavedGame();
+} else {
+    initializeGame();
+    spawnNumber();
+}
 
 document.addEventListener('keydown', handleKeyPress);
+RestartButtonEl.addEventListener('click', () => RestartDialogEl.showModal());
+document.querySelector('#cancel-restart').addEventListener('click', () => RestartDialogEl.close());
+document.querySelector('#confirm-restart').addEventListener('click', () => {
+    restartGame();
+    RestartDialogEl.close();
+});
+RestartDialogEl.addEventListener('click', event => {
+    if (event.target === RestartDialogEl) {
+        RestartDialogEl.close();
+    }
+});
 let swipeStart = null;
 
 BoardEl.addEventListener('pointerdown', event => {
@@ -86,6 +107,7 @@ function handleDirection(direction) {
     // console.log('New Board:', newBoard);
     // console.log('Moved:', moved);
     if (moved) {
+        let moveGeneration = gameGeneration;
         //change the board visually
         let animationsFinished = updateBoardVisual(previousElements, direction, merges);
         // Update the score display
@@ -96,6 +118,9 @@ function handleDirection(direction) {
             saveBestScore();
         }
         animationsFinished.then(() => {
+            if (moveGeneration !== gameGeneration) {
+                return;
+            }
             spawnNumber();
             unlockInput();
         });
@@ -103,6 +128,19 @@ function handleDirection(direction) {
     else {
         unlockInput();
     }
+}
+
+function restartGame() {
+    gameGeneration++;
+    inputLocked = false;
+    queuedDirection = null;
+    document.querySelectorAll('.merge-ghost').forEach(ghost => ghost.remove());
+    TableEl.querySelectorAll('td').forEach(cell => {
+        cell.replaceChildren();
+    });
+    initializeGame();
+    ScoreEl.textContent = '0';
+    spawnNumber();
 }
 
 function unlockInput() {
@@ -129,6 +167,68 @@ function saveBestScore() {
         localStorage.setItem(BEST_SCORE_KEY, `${bestScore}`);
     } catch (error) {
         console.error('Unable to save best score to local storage.', error);
+    }
+}
+
+function loadGame() {
+    try {
+        let savedState = localStorage.getItem(GAME_STATE_KEY);
+        if (!savedState) {
+            return null;
+        }
+
+        let game = JSON.parse(savedState);
+        let isValidBoard = Array.isArray(game.gameboard) &&
+            game.gameboard.length === 4 &&
+            game.gameboard.every(row =>
+                Array.isArray(row) &&
+                row.length === 4 &&
+                row.every(value =>
+                    Number.isSafeInteger(value) &&
+                    (value === 0 || (value >= 2 && Number.isInteger(Math.log2(value))))
+                )
+            );
+        if (!isValidBoard ||
+            !Number.isSafeInteger(game.score) ||
+            game.score < 0 ||
+            typeof game.gameOver !== 'boolean') {
+            console.error('Saved game state is invalid.');
+            return null;
+        }
+
+        return {
+            score: game.score,
+            gameboard: game.gameboard,
+            gameOver: game.gameOver
+        };
+    } catch (error) {
+        console.error('Unable to load game state from local storage.', error);
+        return null;
+    }
+}
+
+function saveGame() {
+    try {
+        localStorage.setItem(GAME_STATE_KEY, JSON.stringify(gameObject));
+    } catch (error) {
+        console.error('Unable to save game state to local storage.', error);
+    }
+}
+
+function renderSavedGame() {
+    ScoreEl.textContent = `${gameObject.score}`;
+    for (let row = 0; row < gameObject.gameboard.length; row++) {
+        for (let col = 0; col < gameObject.gameboard[row].length; col++) {
+            let value = gameObject.gameboard[row][col];
+            if (value === 0) {
+                continue;
+            }
+
+            let number = document.createElement('div');
+            number.classList.add('number', `number-${value}`);
+            number.textContent = value;
+            TableEl.rows[row].cells[col].appendChild(number);
+        }
     }
 }
 //***Doesn't end game because of spawn logic ***/
@@ -386,6 +486,7 @@ function spawnNumber() {
         gameObject.gameOver = true;
         alert('Game Over! No empty cells left.');
     }
+    saveGame();
 }
 
 function updateBoardVisual(previousElements, direction, merges) {
